@@ -18,7 +18,10 @@ export interface WakeOptions {
   /** Pagination guard for a single poll. GitHub serves 100 comments per page. */
   readonly maxPages: number;
   readonly apiBase: string;
-  /** `gh auth token` by default; a user-supplied command replaces it. */
+  /**
+   * `gh auth token` by default; a user-supplied command replaces it. `{owner}`
+   * and `{repo}` in its arguments are filled in per request.
+   */
   readonly tokenCommand: readonly string[];
   /** Authors dropped at fan-out for every watch (lowercase logins). */
   readonly ignoreAuthors: readonly string[];

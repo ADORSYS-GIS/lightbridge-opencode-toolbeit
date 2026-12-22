@@ -265,7 +265,7 @@ just opened.
         "seenLimit": 500,
         "maxPages": 10,          // per poll, per source (timeline tail, check-run pages, actions run window)
         "apiBase": "https://api.github.com",
-        "tokenCommand": ["gh", "auth", "token"],
+        "tokenCommand": ["gh", "auth", "token"],  // may contain {owner} / {repo}, see below
         "ignoreAuthors": [],     // global author filter, e.g. ["github-actions[bot]"]
         "loop": {
           "maxWakes": 5,         // wakes allowed per window, per (session, watch)
@@ -283,6 +283,26 @@ just opened.
 request is logged (`wake_interval_clamped`). `enabled: false` registers no tools and starts no
 poller. There is no ordering requirement against the other plugins: this one touches neither auth
 nor the provider definition.
+
+### One token per account (GitHub Apps)
+
+A GitHub App has one installation per account (user or organization), and each installation has its
+own token. One token therefore cannot serve watches on several accounts. Put `{owner}` (and `{repo}`,
+if your helper needs it) in the arguments of `tokenCommand`:
+
+```jsonc
+"tokenCommand": ["my-app-token", "{owner}"]
+```
+
+For each request the plugin fills in the repository being read and runs the command, so
+`my-app-token` is called with `octocat` for a watch on `octocat/hello-world`. The command prints the
+installation token of that account. Tokens are cached for 10 minutes per filled-in command, so print
+one that stays valid at least that long (installation tokens live one hour). A command without
+placeholders behaves as before: one token, shared by every watch.
+
+The plugin does not take the App's private key itself. It runs inside OpenCode, where the agent's
+tools could read a key the plugin can read. A separate helper can keep the key out of reach, for
+example behind `sudo`.
 
 ## State
 
@@ -437,7 +457,9 @@ cheapest first:
 - **No token at rest.** The token comes from `gh auth token` (or a configured `tokenCommand`), lives
   in a closure for at most 10 minutes, and is never logged, never persisted and never placed in a
   URL. Only the command's *name* appears in logs. The command runs through `execFile` (argv, no
-  shell) with a 10 s timeout.
+  shell) with a 10 s timeout. `{owner}` and `{repo}` are filled in only when they are plain GitHub
+  names that do not start with `-`, so a watch cannot add an option; otherwise the poll fails closed
+  as `auth`. The executable itself is never filled in.
 - **Session ownership.** Every tool reads the calling `Tool.Context.sessionID`. `wake_list`,
   `wake_next` and `wake_unsubscribe` only see watches created by that session; a foreign id answers
   "not found for this session" without revealing the owner. Sharing a fetcher never shares delivery

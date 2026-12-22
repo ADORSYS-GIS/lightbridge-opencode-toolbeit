@@ -179,6 +179,34 @@ describe("createGitHubTransport", () => {
     });
   });
 
+  it("asks for the token of the repository each request reads", async () => {
+    const seen: string[] = [];
+    const transport = createGitHubTransport({
+      token: createTokenSource({
+        command: ["app-token", "{owner}", "{repo}"],
+        run: async ([, owner, repo]) => `${owner}-${repo}`
+      }),
+      fetchImpl: (async (_url: URL, init?: RequestInit) => {
+        seen.push(new Headers(init?.headers).get("authorization") ?? "");
+        return new Response("{}", { status: 404 });
+      }) as unknown as typeof fetch
+    });
+    const target = (owner: string) => ({ owner, repo: "r", number: 1, page: 1 });
+
+    await expect(transport.listComments(target("a"))).rejects.toMatchObject({ kind: "not-found" });
+    await expect(transport.listTimeline(target("b"))).rejects.toMatchObject({ kind: "not-found" });
+    await expect(transport.getPullRequest(target("c"))).rejects.toMatchObject({
+      kind: "not-found"
+    });
+    await expect(transport.listCheckRuns({ ...target("d"), ref: "sha" })).rejects.toMatchObject({
+      kind: "not-found"
+    });
+    await expect(transport.listWorkflowRuns(target("e"))).rejects.toMatchObject({
+      kind: "not-found"
+    });
+    expect(seen).toEqual(["a-r", "b-r", "c-r", "d-r", "e-r"].map((token) => `Bearer ${token}`));
+  });
+
   it("never leaks the token into a failure message", async () => {
     const { transport } = transportWith(() => new Response("{}", { status: 401 }));
     try {

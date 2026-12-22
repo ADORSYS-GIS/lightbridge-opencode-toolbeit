@@ -66,6 +66,9 @@ Sources (`wake_subscribe.source`):
   seam a future write path uses to suppress its own events, and a per-`(session, watch)` wake-rate
   guard coalesces the notice (events stay readable) and surfaces `loop_suspected` in `wake_list`.
 - Auth comes from `gh auth token` or a configured `tokenCommand`; the token is never written to disk.
+  `{owner}` and `{repo}` in its arguments are filled in per request, so a **GitHub App** installed on
+  several accounts can hand out the right installation token:
+  `"tokenCommand": ["my-app-token", "{owner}"]`.
 - `401`/`403`/`404`/`429`/network/malformed, a timeline backlog deeper than `maxPages`, or an actions
   run window pushed deeper than `maxPages` fail closed: the cursor does not move and the next
   successful poll resumes without loss.
