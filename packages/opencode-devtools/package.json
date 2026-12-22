@@ -69,7 +69,7 @@
     "jsonpath-plus": "^10.4.0",
     "luxon": "^3.7.2",
     "mathjs": "^15.2.0",
-    "papaparse": "^5.7.0",
+    "papaparse": "^5.7.1",
     "yaml": "^2.9.1"
   },
   "devDependencies": {

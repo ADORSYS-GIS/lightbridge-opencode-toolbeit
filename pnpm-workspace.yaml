@@ -108,6 +108,21 @@ minimumReleaseAgeExclude:
 # source-map-js (via @opencode/plugin > vite > postcss): event-loop DoS through
 # indexed source-map section offsets (GHSA-68fv-2mgg-jv7q, vulnerable
 # >=1.0.0 <1.2.2, fixed in 1.2.2).
+#
+# Round four (0.20.3) — 2 critical + 26 high reported, on five packages:
+# cross-spawn (via sdk, and via @opencode/plugin > @opencode/util): one critical
+# and two high; floors 7.1.0, 7.1.0, 7.1.1 — the HIGHEST binds. Stays on 7.x.
+# vite (dev only, see above): critical, vulnerable >=8.3.0 <8.3.7. This raises
+# the earlier 8.3.3 floor.
+# ws: vulnerable >=8.0.0 <8.23.0. A direct dependency of opencode-browser, whose
+# own range is raised too (that is what users install); the pin covers the copy
+# under @opencode/plugin > @opencode/util > @effect/platform-node-shared.
+# tar (via @opencode/plugin > @opencode/util > pacote): several advisories, most
+# with no fix on 7.x; floors 7.5.24, 8.0.0, 8.0.2. pacote asks for ^7, so this is
+# the one pin that crosses a major. It only shapes this workspace's install:
+# nothing here calls pacote, no published package depends on tar, and overrides
+# are not published. Drop it once @opencode/util moves to a pacote on tar 8.
+# papaparse (direct, opencode-devtools) needs no pin: its range is raised.
 # Each advisory has a single fixed version today, so each floor is that fixed
 # version; if a second advisory lands on one of these, raise to the HIGHER floor
 # (see fast-uri / toml above) rather than adding a parallel entry.
@@ -120,5 +135,8 @@ overrides:
   proxy-addr@<2.0.8: ^2.0.8
   body-parser@<2.4.0: ^2.4.0
   zod: ^4.6.6
-  vite@>=8.3.0 <8.3.3: ^8.3.3
+  vite@>=8.3.0 <8.3.7: ^8.3.7
   source-map-js@<1.2.2: ^1.2.2
+  cross-spawn@>=7.0.0 <7.1.1: ^7.1.1
+  ws@>=8.0.0 <8.23.0: ^8.23.0
+  tar@<8.0.2: ^8.0.2
