@@ -43,7 +43,8 @@ export {
   TokenError,
   type TokenCommandRunner,
   type TokenSource,
-  type TokenSourceOptions
+  type TokenSourceOptions,
+  type TokenTarget
 } from "./auth.js";
 
 export {

@@ -12,15 +12,28 @@ export class TokenError extends Error {
 /** Run a command and return stdout. Injected so tests never spawn a process. */
 export type TokenCommandRunner = (command: readonly string[]) => Promise<string>;
 
+/** The repository a request reads: it decides which token a GitHub App needs. */
+export interface TokenTarget {
+  readonly owner: string;
+  readonly repo: string;
+}
+
 export interface TokenSource {
   /** Safe to log: the command's name only, never its output. */
   describe(): string;
-  /** The bearer token. Cached in memory for `ttlMs`; never written anywhere. */
-  resolve(): Promise<string>;
+  /**
+   * The bearer token for `target`. Cached in memory for `ttlMs`, one entry per
+   * distinct command; never written anywhere.
+   */
+  resolve(target?: TokenTarget): Promise<string>;
 }
 
 export interface TokenSourceOptions {
-  /** Defaults to `["gh", "auth", "token"]`. */
+  /**
+   * Defaults to `["gh", "auth", "token"]`. `{owner}` and `{repo}` in an argument
+   * are replaced with the repository being read, for credentials that differ per
+   * account (a GitHub App has one installation, and one token, per account).
+   */
   readonly command?: readonly string[];
   /** Defaults to a real `execFile` (no shell, 10s timeout). */
   readonly run?: TokenCommandRunner;
@@ -53,6 +66,41 @@ export function execFileRunner(command: readonly string[], timeoutMs = 10_000): 
   });
 }
 
+const PLACEHOLDER = /\{(owner|repo)\}/g;
+
+/**
+ * A value that is safe to place in an argument: a plain GitHub name that cannot
+ * be read as an option (`-x`) or as a relative path (`..`).
+ */
+const TARGET_NAME = /^(?!\.{1,2}$)[A-Za-z0-9_.][A-Za-z0-9_.-]*$/;
+
+/**
+ * Fill `{owner}` / `{repo}` in every argument. The executable itself is never
+ * templated: a watched repository must not choose which program runs.
+ */
+function commandFor(
+  command: readonly string[],
+  target: TokenTarget | undefined,
+  name: string
+): readonly string[] {
+  const [file, ...args] = command;
+  if (file === undefined) {
+    return command;
+  }
+  return [
+    file,
+    ...args.map((arg) =>
+      arg.replace(PLACEHOLDER, (_match, key: "owner" | "repo") => {
+        const value = target?.[key];
+        if (value === undefined || !TARGET_NAME.test(value)) {
+          throw new TokenError(`token command needs a valid ${key} (${name})`);
+        }
+        return value;
+      })
+    )
+  ];
+}
+
 /**
  * A token obtained from `gh auth token` (or a user-supplied command). The token
  * lives in a closure for at most `ttlMs`; it is never logged, never persisted,
@@ -65,21 +113,32 @@ export function createTokenSource(options: TokenSourceOptions = {}): TokenSource
   const now = options.now ?? Date.now;
   const name = command[0] ? basename(command[0]) : "token-command";
 
-  let cached: { value: string; expiresAt: number } | undefined;
+  // One entry per filled-in command: a command without placeholders has exactly
+  // one, so its token is still shared by every watch.
+  const cached = new Map<string, { value: string; expiresAt: number }>();
 
   return {
     describe: () => name,
-    async resolve() {
+    async resolve(target) {
+      const argv = commandFor(command, target, name);
+      const key = JSON.stringify(argv);
       const current = now();
-      if (cached && cached.expiresAt > current) {
-        return cached.value;
+      const hit = cached.get(key);
+      if (hit && hit.expiresAt > current) {
+        return hit.value;
       }
-      const token = await run(command);
+      // An expired token must not outlive its use, even if this run fails.
+      for (const [other, entry] of cached) {
+        if (entry.expiresAt <= current) {
+          cached.delete(other);
+        }
+      }
+      const token = await run(argv);
       const trimmed = token.trim();
       if (trimmed.length === 0) {
         throw new TokenError(`token command produced no output (${name})`);
       }
-      cached = { value: trimmed, expiresAt: current + ttlMs };
+      cached.set(key, { value: trimmed, expiresAt: current + ttlMs });
       return trimmed;
     }
   };

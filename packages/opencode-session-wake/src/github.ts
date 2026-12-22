@@ -1,4 +1,4 @@
-import { TokenError, type TokenSource } from "./auth.js";
+import { TokenError, type TokenSource, type TokenTarget } from "./auth.js";
 import type { WakeEvent, WakeEventKind } from "./types.js";
 
 /** GitHub serves at most 100 items per page; sources use this to judge "single page". */
@@ -476,13 +476,14 @@ export function createGitHubTransport(options: GitHubTransportOptions): GitHubTr
   const now = options.now ?? Date.now;
 
   async function get(
+    target: TokenTarget,
     path: string,
     query: Record<string, string>,
     etag?: string
   ): Promise<RawResponse> {
     let token: string;
     try {
-      token = await options.token.resolve();
+      token = await options.token.resolve({ owner: target.owner, repo: target.repo });
     } catch (error) {
       // `TokenError` carries the command name only; the token never reaches a message.
       throw new TransportFailure(
@@ -585,6 +586,7 @@ export function createGitHubTransport(options: GitHubTransportOptions): GitHubTr
   return {
     async listComments(request) {
       const response = await get(
+        request,
         `${repoPath(request.owner, request.repo)}/issues/${request.number}/comments`,
         {
           per_page: String(GITHUB_PAGE_SIZE),
@@ -606,6 +608,7 @@ export function createGitHubTransport(options: GitHubTransportOptions): GitHubTr
 
     async listTimeline(request) {
       const response = await get(
+        request,
         `${repoPath(request.owner, request.repo)}/issues/${request.number}/timeline`,
         { per_page: String(GITHUB_PAGE_SIZE), page: String(request.page) },
         request.etag
@@ -626,6 +629,7 @@ export function createGitHubTransport(options: GitHubTransportOptions): GitHubTr
 
     async getPullRequest(request) {
       const response = await get(
+        request,
         `${repoPath(request.owner, request.repo)}/pulls/${request.number}`,
         {},
         request.etag
@@ -650,6 +654,7 @@ export function createGitHubTransport(options: GitHubTransportOptions): GitHubTr
 
     async listCheckRuns(request) {
       const response = await get(
+        request,
         `${repoPath(request.owner, request.repo)}/commits/${encodeURIComponent(
           request.ref
         )}/check-runs`,
@@ -683,6 +688,7 @@ export function createGitHubTransport(options: GitHubTransportOptions): GitHubTr
             )}/runs`
           : `${repoPath(request.owner, request.repo)}/actions/runs`;
       const response = await get(
+        request,
         path,
         {
           per_page: String(GITHUB_PAGE_SIZE),
