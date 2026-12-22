@@ -8,6 +8,10 @@ All seventeen workspace packages move on **one version line** and are released t
 
 ## [Unreleased]
 
+### Added
+
+- **session-wake:** `tokenCommand` can depend on the repository being watched. `{owner}` and `{repo}` in its arguments are filled in per request, and tokens are cached per filled-in command. A GitHub App has one installation token per account, so a single command could not serve watches on several accounts. Values that are not plain GitHub names, or that start with `-`, fail closed as `auth`; the executable itself is never filled in. A command without placeholders behaves as before.
+
 ### Changed
 
 - **lightbridge:** The `lightbridge_sign_in_required` warning now also names the terminal sign-in, `opencode auth login <auth.id>`, next to the Settings path, and carries it as a separate `command` field. The id is the real `auth.id` (not the display name) and is shell-quoted when it is not a plain word. ([#167](https://github.com/ADORSYS-GIS/lightbridge-opencode-toolbeit/pull/167))
