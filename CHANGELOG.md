@@ -8,9 +8,13 @@ All seventeen workspace packages move on **one version line** and are released t
 
 ## [Unreleased]
 
+## [0.20.3] — 2026-12-22
+
+> **session-wake works with a GitHub App on several accounts, and its lease no longer has two winners.** `tokenCommand` can now return a different token for each repository owner, two pollers can no longer both take over one expired lease (a rare window with three pollers remains and is documented), and a poller that is backing off keeps its watch. lightbridge's sign-in warning also names the terminal command.
+
 ### Added
 
-- **session-wake:** `tokenCommand` can depend on the repository being watched. `{owner}` and `{repo}` in its arguments are filled in per request, and tokens are cached per filled-in command. A GitHub App has one installation token per account, so a single command could not serve watches on several accounts. Values that are not plain GitHub names, or that start with `-`, fail closed as `auth`; the executable itself is never filled in. A command without placeholders behaves as before.
+- **session-wake:** `tokenCommand` can depend on the repository being watched. `{owner}` and `{repo}` in its arguments are filled in per request, and tokens are cached per filled-in command. A GitHub App has one installation token per account, so a single command could not serve watches on several accounts. Values that are not plain GitHub names, or that start with `-`, fail closed as `auth`; the executable itself is never filled in. A command without placeholders behaves as before. ([#172](https://github.com/ADORSYS-GIS/lightbridge-opencode-toolbeit/pull/172))
 
 ### Changed
 
