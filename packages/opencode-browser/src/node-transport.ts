@@ -35,6 +35,9 @@ export function createNodeTransport(): BridgeTransport {
       });
     },
     stop() {
+      for (const ws of server?.clients ?? []) {
+        ws.terminate();
+      }
       server?.close();
       server = null;
     }

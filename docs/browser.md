@@ -274,9 +274,9 @@ part). The extension also keeps a copy in IndexedDB for the dashboard gallery.
   `ToolEditor.namespace` is **not** used: its effect on the effective tool name is not
   documented, and renaming `browser_*` would break users' permission rules.
 - **Lifecycle** — the endpoint (host broker *or* guest socket) is acquired into the plugin scope
-  with `Effect.acquireRelease`; closing the scope stops the `ws` listener, so the next process can
-  win the bind. Known gap: sockets already connected to a stopped host are not closed by
-  `ws`'s `close()` (the transport is outside the v2 port's scope).
+  with `Effect.acquireRelease`; closing the scope terminates already-connected sockets and stops
+  the `ws` listener, so extensions/agents see the close and reconnect, and the next process can
+  win the bind.
 - **Logging** — `captureHostContext` inside the plugin fiber + `createEffectLogger`, so records go
   to the host file logger (ADR-0014). Level: `options.logLevel`, then `OPENCODE_LOG_LEVEL`.
 

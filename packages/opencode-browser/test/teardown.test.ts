@@ -94,15 +94,7 @@ describe("real ws bridge teardown", () => {
     expect(await isListening(port)).toBe(true);
   });
 
-  // KNOWN GAP (reported on the PR, deliberately not fixed here): `ws`'s
-  // `WebSocketServer.close()` stops *listening* but leaves already-connected
-  // sockets open, and `createNodeTransport().stop()` / `Broker.stop()` do not
-  // end them. The port is released (asserted above), so the next process can
-  // host, but a connected extension keeps a socket to the dead broker until it
-  // notices. node-transport.ts / broker.ts are out of scope for the v2 port.
-  // `it.fails` turns red the day the transport is fixed, as a prompt to make
-  // this a plain assertion.
-  it.fails("closes already-connected clients when the scope closes", async () => {
+  it("closes already-connected clients when the scope closes", async () => {
     const port = await freePort();
     const scope = await start(port);
     const client = new WebSocket(`ws://127.0.0.1:${port}`);
